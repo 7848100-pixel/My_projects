@@ -1,0 +1,25 @@
+import { db } from '~~/server/db';
+import { products } from '~~/server/db/schema';
+
+export default defineEventHandler(async (event) => {
+  const body = (await readBody(event)) ?? {};
+  const name = requiredText(body.name, 'Название изделия');
+
+  const existing = await db.select().from(products);
+  const sortOrder = existing.reduce((max, row) => Math.max(max, row.sortOrder), 0) + 1;
+
+  const [created] = await db
+    .insert(products)
+    .values({
+      key: newKey(),
+      name,
+      margin: toNonNegative(body.margin),
+      maxDemand: toNonNegative(body.maxDemand),
+      orders: JSON.stringify(cleanNumberMap(body.orders)),
+      inclusion: JSON.stringify(cleanNumberMap(body.inclusion)),
+      sortOrder,
+    })
+    .returning();
+
+  return { id: created.id, key: created.key };
+});
