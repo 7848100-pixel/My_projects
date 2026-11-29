@@ -5,6 +5,9 @@ import { computed, onMounted, reactive, ref } from 'vue';
 type OwnRow = { id: number; name: string; area: string; capacity: number; setupTime: number; note: string };
 type ContractorRow = { id: number; name: string; capacity: number; note: string };
 
+const { hasRole } = useAuth();
+const isAdmin = computed(() => hasRole('admin'));
+
 const own = ref<OwnRow[]>([]);
 const contractors = ref<ContractorRow[]>([]);
 const areas = ref<string[]>([]);
@@ -156,7 +159,7 @@ onMounted(load);
       <section>
         <div class="section-head">
           <h2>Собственные ресурсы <span class="count">{{ own.length }}</span></h2>
-          <a-button type="primary" @click="openCreate('own')">Добавить ресурс</a-button>
+          <a-button v-if="isAdmin" type="primary" @click="openCreate('own')">Добавить ресурс</a-button>
         </div>
         <a-table
           :columns="ownColumns"
@@ -180,7 +183,7 @@ onMounted(load);
               <span class="note" :title="record.note">{{ record.note }}</span>
             </template>
             <template v-else-if="column.key === 'actions'">
-              <a-space>
+              <a-space v-if="isAdmin">
                 <a-button type="link" size="small" @click="openEdit('own', record)">Изменить</a-button>
                 <a-button type="link" size="small" danger @click="remove('own', record)">Удалить</a-button>
               </a-space>
@@ -192,7 +195,7 @@ onMounted(load);
       <section>
         <div class="section-head">
           <h2>Подрядчики <span class="count">{{ contractors.length }}</span></h2>
-          <a-button type="primary" @click="openCreate('contractor')">Добавить подрядчика</a-button>
+          <a-button v-if="isAdmin" type="primary" @click="openCreate('contractor')">Добавить подрядчика</a-button>
         </div>
         <a-table
           :columns="contractorColumns"
@@ -213,7 +216,7 @@ onMounted(load);
               <span class="note" :title="record.note">{{ record.note }}</span>
             </template>
             <template v-else-if="column.key === 'actions'">
-              <a-space>
+              <a-space v-if="isAdmin">
                 <a-button type="link" size="small" @click="openEdit('contractor', record)">Изменить</a-button>
                 <a-button type="link" size="small" danger @click="remove('contractor', record)">Удалить</a-button>
               </a-space>

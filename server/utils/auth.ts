@@ -1,4 +1,7 @@
+import { eq } from 'drizzle-orm';
 import type { H3Event } from 'h3';
+import { db } from '~~/server/db';
+import { users } from '~~/server/db/schema';
 
 export interface SessionUser {
   userId: number;
@@ -21,20 +24,28 @@ export function getAuthSession(event: H3Event) {
   });
 }
 
-/** The signed-in user, or a 401 error. */
+/**
+ * The signed-in user, or a 401 error. The account and its role are read from the
+ * database, so a changed role or a deleted account applies at once instead of
+ * waiting for the next sign-in.
+ */
 export async function requireUser(event: H3Event): Promise<SessionUser> {
   const { data } = await getAuthSession(event);
-  if (!data.userId || !data.username || !data.role) {
-    throw createError({ statusCode: 401, statusMessage: 'Sign in required' });
+  if (!data.userId) {
+    throw createError({ statusCode: 401, statusMessage: 'Требуется вход' });
   }
-  return { userId: data.userId, username: data.username, role: data.role };
+  const [row] = await db.select().from(users).where(eq(users.id, data.userId)).limit(1);
+  if (!row) {
+    throw createError({ statusCode: 401, statusMessage: 'Требуется вход' });
+  }
+  return { userId: row.id, username: row.username, role: row.role };
 }
 
 /** The signed-in user if they hold one of the roles, or a 403 error. */
 export async function requireRole(event: H3Event, ...roles: string[]): Promise<SessionUser> {
   const user = await requireUser(event);
   if (!roles.includes(user.role)) {
-    throw createError({ statusCode: 403, statusMessage: 'Not allowed for this role' });
+    throw createError({ statusCode: 403, statusMessage: 'Недостаточно прав' });
   }
   return user;
 }

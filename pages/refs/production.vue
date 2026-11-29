@@ -12,6 +12,8 @@ type ComponentRow = {
 };
 
 const components = ref<ComponentRow[]>([]);
+const { hasRole } = useAuth();
+const isAdmin = computed(() => hasRole('admin'));
 const areas = ref<string[]>([]);
 const loading = ref(true);
 const search = ref('');
@@ -150,7 +152,7 @@ onMounted(load);
           при заданном времени переналадки участка на каждую партию добавляется переналадка.
         </p>
       </div>
-      <a-button type="primary" @click="openCreate">Добавить комплектующее</a-button>
+      <a-button v-if="isAdmin" type="primary" @click="openCreate">Добавить комплектующее</a-button>
     </header>
 
     <div class="toolbar">
@@ -188,7 +190,7 @@ onMounted(load);
             <span v-else class="muted">без операций</span>
           </template>
           <template v-else-if="column.key === 'actions'">
-            <a-space>
+            <a-space v-if="isAdmin">
               <a-button type="link" size="small" @click="openEdit(record)">Изменить</a-button>
               <a-button type="link" size="small" danger @click="remove(record)">Удалить</a-button>
             </a-space>

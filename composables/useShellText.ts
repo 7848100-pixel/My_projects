@@ -9,10 +9,20 @@ const table = {
     usernameRequired: 'Enter your username', passwordRequired: 'Enter your password',
     wrongCredentials: 'Wrong username or password',
   },
+  ru: {
+    signIn: 'Вход', username: 'Логин', password: 'Пароль',
+    usernameRequired: 'Введите логин', passwordRequired: 'Введите пароль',
+    wrongCredentials: 'Неверный логин или пароль',
+  },
 } as const;
 
 /** True when the app was created in Chinese. */
 export const useIsChinese = (): boolean => String(useRuntimeConfig().public.lang).toLowerCase().startsWith('zh');
 
 /** Text of the built-in pages, in the language the app was created in. */
-export const useShellText = () => (useIsChinese() ? table.zh : table.en);
+export const useShellText = () => {
+  const lang = String(useRuntimeConfig().public.lang).toLowerCase();
+  if (lang.startsWith('zh')) return table.zh;
+  if (lang.startsWith('ru')) return table.ru;
+  return table.en;
+};

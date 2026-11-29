@@ -14,6 +14,8 @@ type ProductRow = {
 type ComponentRef = { id: number; name: string; designation: string };
 
 const products = ref<ProductRow[]>([]);
+const { hasRole } = useAuth();
+const isAdmin = computed(() => hasRole('admin'));
 const contractors = ref<string[]>([]);
 const components = ref<ComponentRef[]>([]);
 const loading = ref(true);
@@ -179,7 +181,7 @@ onMounted(load);
           производства.
         </p>
       </div>
-      <a-button type="primary" @click="openCreate">Добавить изделие</a-button>
+      <a-button v-if="isAdmin" type="primary" @click="openCreate">Добавить изделие</a-button>
     </header>
 
     <a-spin :spinning="loading">
@@ -199,7 +201,7 @@ onMounted(load);
           <template v-else-if="column.key === 'maxDemand'">{{ formatNumber(record.maxDemand, 1) }}</template>
           <template v-else-if="column.key === 'inclusion'">{{ Object.keys(record.inclusion).length }}</template>
           <template v-else-if="column.key === 'actions'">
-            <a-space>
+            <a-space v-if="isAdmin">
               <a-button type="link" size="small" @click="openEdit(record)">Изменить</a-button>
               <a-button type="link" size="small" danger @click="remove(record)">Удалить</a-button>
             </a-space>

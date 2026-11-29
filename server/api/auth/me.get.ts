@@ -1,5 +1,8 @@
 export default defineEventHandler(async (event) => {
-  const { data } = await getAuthSession(event);
-  if (!data.userId) return { user: null };
-  return { user: { username: data.username, role: data.role } };
+  try {
+    const user = await requireUser(event);
+    return { user: { username: user.username, role: user.role } };
+  } catch {
+    return { user: null };
+  }
 });

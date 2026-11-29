@@ -2,6 +2,7 @@ import { db } from '~~/server/db';
 import { products } from '~~/server/db/schema';
 
 export default defineEventHandler(async (event) => {
+  await requireRole(event, 'admin');
   const body = (await readBody(event)) ?? {};
   const name = requiredText(body.name, 'Название изделия');
 

@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import zhCN from 'ant-design-vue/es/locale/zh_CN';
+import ruRU from 'ant-design-vue/es/locale/ru_RU';
 import enUS from 'ant-design-vue/es/locale/en_US';
 import { theme } from 'ant-design-vue';
 import { ref, onMounted, onBeforeUnmount, computed } from 'vue';
 
-const locale = useIsChinese() ? zhCN : enUS;
+const appLang = String(useRuntimeConfig().public.lang).toLowerCase();
+const locale = appLang.startsWith('zh') ? zhCN : appLang.startsWith('ru') ? ruRU : enUS;
 const primary = ref('#9E7FFF');
 // Empty until the app is given a font; Ant Design then keeps its own.
 const fontFamily = ref('');

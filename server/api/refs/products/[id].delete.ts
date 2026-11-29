@@ -3,6 +3,7 @@ import { db } from '~~/server/db';
 import { products } from '~~/server/db/schema';
 
 export default defineEventHandler(async (event) => {
+  await requireRole(event, 'admin');
   const id = Number(getRouterParam(event, 'id'));
   if (!Number.isFinite(id)) throw createError({ statusCode: 400, statusMessage: 'Неверный идентификатор' });
 

@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 
 const route = useRoute();
+const { user, hasRole, logout } = useAuth();
 
 const PATHS: Record<string, string> = {
   scenario: '/scenario',
@@ -9,6 +10,7 @@ const PATHS: Record<string, string> = {
   resources: '/refs/resources',
   sales: '/refs/sales',
   production: '/refs/production',
+  users: '/refs/users',
 };
 
 const current = computed(() => {
@@ -17,7 +19,15 @@ const current = computed(() => {
   if (path.startsWith('/refs/resources')) return 'resources';
   if (path.startsWith('/refs/sales')) return 'sales';
   if (path.startsWith('/refs/production')) return 'production';
+  if (path.startsWith('/refs/users')) return 'users';
   return 'scenario';
+});
+
+const roleLabel = computed(() => {
+  const role = user.value?.role;
+  if (role === 'admin') return 'Администратор';
+  if (role === 'viewer') return 'Просмотр';
+  return role ?? '';
 });
 
 const go = (key: string) => {
@@ -58,20 +68,31 @@ useHead({ title: 'Производство МОК — сценарии выпу�
           <div class="brand-sub">Сценарии выпуска: загрузка мощностей и маржа</div>
         </div>
       </div>
-      <a-menu
-        mode="horizontal"
-        class="nav"
-        :selected-keys="[current]"
-        @click="({ key }) => go(String(key))"
-      >
-        <a-menu-item key="scenario">Сценарий</a-menu-item>
-        <a-menu-item key="report">Отчёт</a-menu-item>
-        <a-sub-menu key="refs" title="Справочники">
-          <a-menu-item key="resources">Ресурсы</a-menu-item>
-          <a-menu-item key="sales">Номенклатура продаж</a-menu-item>
-          <a-menu-item key="production">Номенклатура производства</a-menu-item>
-        </a-sub-menu>
-      </a-menu>
+      <div class="header-right">
+        <a-menu
+          mode="horizontal"
+          class="nav"
+          :selected-keys="[current]"
+          @click="({ key }) => go(String(key))"
+        >
+          <a-menu-item key="scenario">Сценарий</a-menu-item>
+          <a-menu-item key="report">Отчёт</a-menu-item>
+          <a-sub-menu key="refs" title="Справочники">
+            <a-menu-item key="resources">Ресурсы</a-menu-item>
+            <a-menu-item key="sales">Номенклатура продаж</a-menu-item>
+            <a-menu-item key="production">Номенклатура производства</a-menu-item>
+            <a-menu-item v-if="hasRole('admin')" key="users">Пользователи</a-menu-item>
+          </a-sub-menu>
+        </a-menu>
+
+        <div v-if="user" class="account">
+          <div class="account-text">
+            <span class="account-name">{{ user.username }}</span>
+            <span class="account-role">{{ roleLabel }}</span>
+          </div>
+          <a-button size="small" @click="logout">Выйти</a-button>
+        </div>
+      </div>
     </a-layout-header>
     <a-layout-content class="shell-content">
       <div class="page">
@@ -126,11 +147,39 @@ useHead({ title: 'Производство МОК — сценарии выпу�
   font-size: 12px;
   color: var(--nocco-text-secondary, #4b5563);
 }
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
 .nav {
   border-bottom: none;
   background: transparent;
   min-width: 320px;
   justify-content: flex-end;
+}
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 18px;
+  border-left: 1px solid var(--nocco-border, #e5e7eb);
+}
+.account-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.account-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--nocco-text, #171717);
+}
+.account-role {
+  font-size: 11px;
+  color: var(--nocco-text-secondary, #4b5563);
 }
 .shell-content {
   background: var(--nocco-bg, #fff);
