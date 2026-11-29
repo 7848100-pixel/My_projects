@@ -30,6 +30,12 @@ const totalMargin = computed(() =>
 
 const step = (product: Product) => (Number.isInteger(product.maxDemand) ? 1 : 0.5);
 
+/** Zeroes the whole form without touching the saved scenario. */
+const clearForm = () => {
+  for (const product of products.value) quantities[product.key] = 0;
+  message.info('Форма очищена');
+};
+
 const calculate = async () => {
   calculating.value = true;
   try {
@@ -116,9 +122,12 @@ onMounted(async () => {
         <span class="summary-label">Маржа сценария</span>
         <span class="summary-value strong">{{ money(totalMargin) }}</span>
       </div>
-      <a-button type="primary" size="large" :loading="calculating" @click="calculate">
-        Рассчитать
-      </a-button>
+      <div class="summary-actions">
+        <a-button size="large" @click="clearForm">Очистить форму</a-button>
+        <a-button type="primary" size="large" :loading="calculating" @click="calculate">
+          Рассчитать
+        </a-button>
+      </div>
     </div>
   </div>
 </template>
@@ -144,6 +153,12 @@ onMounted(async () => {
 }
 .product-name {
   font-weight: 500;
+}
+.summary-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 .summary {
   display: flex;
