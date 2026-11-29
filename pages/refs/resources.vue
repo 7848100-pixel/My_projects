@@ -2,7 +2,7 @@
 import { message, Modal } from 'ant-design-vue';
 import { computed, onMounted, reactive, ref } from 'vue';
 
-type OwnRow = { id: number; name: string; area: string; capacity: number; setupTime: number; note: string };
+type OwnRow = { id: number; name: string; area: string; capacity: number; setupTime: number; loadLimit: number; note: string };
 type ContractorRow = { id: number; name: string; capacity: number; note: string };
 
 const { hasRole } = useAuth();
@@ -17,7 +17,7 @@ const open = ref(false);
 const saving = ref(false);
 const editingId = ref<number | null>(null);
 const kind = ref<'own' | 'contractor'>('own');
-const form = reactive({ name: '', area: '', capacity: 0, setupTime: 0, note: '' });
+const form = reactive({ name: '', area: '', capacity: 0, setupTime: 0, loadLimit: 100, note: '' });
 
 const formatNumber = (value: number) =>
   new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value);
@@ -28,6 +28,7 @@ const ownColumns = [
   { title: 'Участок (операция)', key: 'area', dataIndex: 'area', width: 220 },
   { title: 'Доступно, мин/мес', key: 'capacity', align: 'right' as const, width: 170 },
   { title: 'Переналадка, мин', key: 'setupTime', align: 'right' as const, width: 160 },
+  { title: 'Лимит загрузки', key: 'loadLimit', align: 'right' as const, width: 150 },
   { title: 'Примечание', key: 'note', dataIndex: 'note' },
   { title: '', key: 'actions', width: 170 },
 ];
@@ -65,6 +66,7 @@ const openCreate = (type: 'own' | 'contractor') => {
     area: type === 'contractor' ? 'Подрядчики' : areas.value[0] ?? '',
     capacity: 0,
     setupTime: 0,
+    loadLimit: 100,
     note: '',
   });
   open.value = true;
@@ -78,6 +80,7 @@ const openEdit = (type: 'own' | 'contractor', row: OwnRow | ContractorRow) => {
     area: type === 'own' ? (row as OwnRow).area : 'Подрядчики',
     capacity: row.capacity,
     setupTime: type === 'own' ? (row as OwnRow).setupTime : 0,
+    loadLimit: type === 'own' ? (row as OwnRow).loadLimit : 100,
     note: row.note,
   });
   open.value = true;
@@ -100,6 +103,7 @@ const save = async () => {
       area: form.area.trim(),
       capacity: form.capacity,
       setupTime: form.setupTime,
+      loadLimit: form.loadLimit,
       note: form.note.trim(),
     };
     if (editingId.value) {
@@ -178,6 +182,9 @@ onMounted(load);
             </template>
             <template v-else-if="column.key === 'setupTime'">
               <span :class="{ muted: !record.setupTime }">{{ record.setupTime ? `${formatNumber(record.setupTime)} мин` : '—' }}</span>
+            </template>
+            <template v-else-if="column.key === 'loadLimit'">
+              <span :class="{ muted: record.loadLimit >= 100 }">{{ formatNumber(record.loadLimit, 1) }} %</span>
             </template>
             <template v-else-if="column.key === 'note'">
               <span class="note" :title="record.note">{{ record.note }}</span>
@@ -260,6 +267,14 @@ onMounted(load);
           <div class="field-hint">
             Добавляется к загрузке участка за каждую партию комплектующего, у которого включена применимость
             минимальной партии. 0 — переналадка не учитывается.
+          </div>
+        </a-form-item>
+
+        <a-form-item v-if="kind === 'own'" label="Лимит годовой загрузки, %">
+          <a-input-number v-model:value="form.loadLimit" :min="0" :max="100" :step="5" style="width: 100%" />
+          <div class="field-hint">
+            Максимальная доля годовой мощности, которую может занять оптимальный сценарий. 100 % — использовать всё
+            доступное время.
           </div>
         </a-form-item>
 

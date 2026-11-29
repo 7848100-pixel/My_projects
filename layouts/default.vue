@@ -6,6 +6,7 @@ const { user, hasRole, logout } = useAuth();
 
 const PATHS: Record<string, string> = {
   scenario: '/scenario',
+  optimize: '/optimize',
   report: '/report',
   resources: '/refs/resources',
   sales: '/refs/sales',
@@ -16,6 +17,7 @@ const PATHS: Record<string, string> = {
 const current = computed(() => {
   const path = route.path;
   if (path.startsWith('/report')) return 'report';
+  if (path.startsWith('/optimize')) return 'optimize';
   if (path.startsWith('/refs/resources')) return 'resources';
   if (path.startsWith('/refs/sales')) return 'sales';
   if (path.startsWith('/refs/production')) return 'production';
@@ -76,6 +78,7 @@ useHead({ title: 'Производство МОК — сценарии выпу�
           @click="({ key }) => go(String(key))"
         >
           <a-menu-item key="scenario">Сценарий</a-menu-item>
+          <a-menu-item key="optimize">Оптимальный сценарий</a-menu-item>
           <a-menu-item key="report">Отчёт</a-menu-item>
           <a-sub-menu key="refs" title="Справочники">
             <a-menu-item key="resources">Ресурсы</a-menu-item>

@@ -21,6 +21,7 @@ export default defineEventHandler(async () => {
       key: p.key,
       name: p.name,
       margin: p.margin,
+      annualDemand: p.annualDemand,
       maxDemand: p.maxDemand,
       orders: parseNumberMap(p.orders),
       inclusion: parseNumberMap(p.inclusion),

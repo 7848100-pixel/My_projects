@@ -47,11 +47,13 @@ const seed = async () => {
         if (value) orders[company] = value;
       }
       const name = str(row['Название изделия']).trim();
+      const monthlyDemand = num(row['Макс. спрос, шт./мес.']);
       return {
         key: name,
         name,
         margin: num(row['Маржа, руб./ед.']),
-        maxDemand: num(row['Макс. спрос, шт./мес.']),
+        annualDemand: monthlyDemand * 12,
+        maxDemand: monthlyDemand,
         orders: JSON.stringify(orders),
         sortOrder: index,
       };

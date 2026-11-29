@@ -15,7 +15,8 @@ export const products = pgTable('products', {
   key: text('key').notNull().unique(), // stable id used in the scenario quantities
   name: text('name').notNull(),
   margin: doublePrecision('margin').notNull().default(0), // rub per unit
-  maxDemand: doublePrecision('max_demand').notNull().default(0), // units per month
+  annualDemand: doublePrecision('annual_demand').notNull().default(0), // units per year
+  maxDemand: doublePrecision('max_demand').notNull().default(0), // units per month = annual / 12
   orders: text('orders').notNull().default('{}'), // JSON: contractor company -> pcs per unit
   inclusion: text('inclusion').notNull().default('{}'), // JSON: component id -> qty per unit
   sortOrder: integer('sort_order').notNull().default(0),
@@ -29,6 +30,7 @@ export const resources = pgTable('resources', {
   area: text('area').notNull().default(''), // own: the production section (operation) it works in
   capacity: doublePrecision('capacity').notNull().default(0), // minutes per month (own) or pcs per month (contractor)
   setupTime: doublePrecision('setup_time').notNull().default(0), // minutes per changeover (own only)
+  loadLimit: doublePrecision('load_limit').notNull().default(100), // max yearly load, percent (own only)
   unit: text('unit').notNull().default('min'), // 'min' | 'pcs'
   note: text('note').notNull().default(''),
   sortOrder: integer('sort_order').notNull().default(0),

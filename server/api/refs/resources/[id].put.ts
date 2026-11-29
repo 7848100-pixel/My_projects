@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
       area,
       capacity: toNonNegative(body.capacity),
       setupTime: isContractor ? 0 : toNonNegative(body.setupTime),
+      loadLimit: isContractor ? 100 : Math.min(100, toNonNegative(body.loadLimit, current.loadLimit)),
       note: String(body.note ?? '').trim(),
     })
     .where(eq(resources.id, id));

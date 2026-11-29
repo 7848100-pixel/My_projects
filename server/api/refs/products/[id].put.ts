@@ -13,12 +13,17 @@ export default defineEventHandler(async (event) => {
   const body = (await readBody(event)) ?? {};
   const name = requiredText(body.name, 'Название изделия');
 
+  const annualDemand = toNonNegative(
+    body.annualDemand ?? (body.maxDemand !== undefined ? toNonNegative(body.maxDemand) * 12 : current.annualDemand),
+  );
+
   await db
     .update(products)
     .set({
       name,
       margin: toNonNegative(body.margin),
-      maxDemand: toNonNegative(body.maxDemand),
+      annualDemand,
+      maxDemand: Math.round((annualDemand / 12) * 10000) / 10000,
       orders: JSON.stringify(cleanNumberMap(body.orders)),
       inclusion: JSON.stringify(cleanNumberMap(body.inclusion)),
     })

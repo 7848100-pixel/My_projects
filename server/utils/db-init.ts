@@ -23,6 +23,7 @@ const SCHEMA = [
     "key" text NOT NULL,
     "name" text NOT NULL,
     "margin" double precision DEFAULT 0 NOT NULL,
+    "annual_demand" double precision DEFAULT 0 NOT NULL,
     "max_demand" double precision DEFAULT 0 NOT NULL,
     "orders" text DEFAULT '{}' NOT NULL,
     "inclusion" text DEFAULT '{}' NOT NULL,
@@ -36,6 +37,7 @@ const SCHEMA = [
     "area" text DEFAULT '' NOT NULL,
     "capacity" double precision DEFAULT 0 NOT NULL,
     "setup_time" double precision DEFAULT 0 NOT NULL,
+    "load_limit" double precision DEFAULT 100 NOT NULL,
     "unit" text DEFAULT 'min' NOT NULL,
     "note" text DEFAULT '' NOT NULL,
     "sort_order" integer DEFAULT 0 NOT NULL
@@ -58,11 +60,19 @@ const SCHEMA = [
 ];
 
 const COLUMNS: Record<string, string[]> = {
-  products: ['id', 'key', 'name', 'margin', 'max_demand', 'orders', 'inclusion', 'sort_order'],
-  resources: ['id', 'kind', 'name', 'area', 'capacity', 'setup_time', 'unit', 'note', 'sort_order'],
+  products: ['id', 'key', 'name', 'margin', 'annual_demand', 'max_demand', 'orders', 'inclusion', 'sort_order'],
+  resources: ['id', 'kind', 'name', 'area', 'capacity', 'setup_time', 'load_limit', 'unit', 'note', 'sort_order'],
   components: ['id', 'designation', 'name', 'min_batch', 'min_batch_applies', 'times'],
   scenarios: ['id', 'created_at', 'quantities', 'total_margin', 'total_units'],
 };
+
+// Columns added after the first release; they are applied to existing tables.
+const UPGRADES = [
+  `ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "annual_demand" double precision DEFAULT 0 NOT NULL`,
+  `ALTER TABLE "resources" ADD COLUMN IF NOT EXISTS "load_limit" double precision DEFAULT 100 NOT NULL`,
+  // The yearly demand of the existing rows is their monthly maximum times twelve.
+  `UPDATE "products" SET "annual_demand" = "max_demand" * 12 WHERE "annual_demand" = 0 AND "max_demand" > 0`,
+];
 
 const isEmpty = async (table: string) => {
   const { rows } = await pool.query<{ n: number }>(`SELECT COUNT(*)::int AS n FROM "${table}"`);
@@ -84,6 +94,11 @@ const restoreDump = async () => {
     const tuples = tableRows.map((row) => {
       const normalized = { ...row };
       if (table === 'components') normalized.min_batch_applies = Boolean(row.min_batch_applies);
+      // The export predates the yearly demand and the load limit.
+      if (table === 'products' && normalized.annual_demand == null) {
+        normalized.annual_demand = (Number(row.max_demand) || 0) * 12;
+      }
+      if (table === 'resources' && normalized.load_limit == null) normalized.load_limit = 100;
       const placeholders = columns.map((column) => `$${values.push(normalized[column] ?? null)}`).join(', ');
       return `(${placeholders})`;
     });
@@ -113,6 +128,7 @@ const prepare = async () => {
   for (let attempt = 0; attempt < 5; attempt++) {
     try {
       for (const statement of SCHEMA) await pool.query(statement);
+      for (const statement of UPGRADES) await pool.query(statement);
       await restoreDump();
       return;
     } catch (error) {

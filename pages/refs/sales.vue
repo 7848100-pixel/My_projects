@@ -7,6 +7,7 @@ type ProductRow = {
   key: string;
   name: string;
   margin: number;
+  annualDemand: number;
   maxDemand: number;
   orders: Record<string, number>;
   inclusion: Record<string, number>;
@@ -27,10 +28,13 @@ const newComponentId = ref<number | null>(null);
 const form = reactive<{
   name: string;
   margin: number;
-  maxDemand: number;
+  annualDemand: number;
   orders: Record<string, number>;
   inclusion: Record<string, number>;
-}>({ name: '', margin: 0, maxDemand: 0, orders: {}, inclusion: {} });
+}>({ name: '', margin: 0, annualDemand: 0, orders: {}, inclusion: {} });
+
+// The yearly demand is the source; the month is its twelfth.
+const monthlyDemand = computed(() => (Number(form.annualDemand) || 0) / 12);
 
 const formatNumber = (value: number, digits = 0) =>
   new Intl.NumberFormat('ru-RU', { maximumFractionDigits: digits }).format(value);
@@ -40,7 +44,8 @@ const money = (value: number) => `${formatNumber(Math.round(value))} ₽`;
 const columns = [
   { title: 'Изделие', key: 'name', dataIndex: 'name', width: 260 },
   { title: 'Маржа за шт.', key: 'margin', align: 'right' as const, width: 160 },
-  { title: 'Макс. спрос, шт/мес', key: 'maxDemand', align: 'right' as const, width: 180 },
+  { title: 'Годовой спрос, шт/год', key: 'annualDemand', align: 'right' as const, width: 190 },
+  { title: 'Средний спрос в мес.', key: 'monthly', align: 'right' as const, width: 190 },
   { title: 'Комплектующих', key: 'inclusion', align: 'right' as const, width: 160 },
   { title: '', key: 'actions', width: 170 },
 ];
@@ -90,7 +95,7 @@ const openCreate = () => {
   newComponentId.value = null;
   const orders: Record<string, number> = {};
   for (const company of contractors.value) orders[company] = 0;
-  Object.assign(form, { name: '', margin: 0, maxDemand: 0, orders, inclusion: {} });
+  Object.assign(form, { name: '', margin: 0, annualDemand: 0, orders, inclusion: {} });
   open.value = true;
 };
 
@@ -102,7 +107,7 @@ const openEdit = (row: ProductRow) => {
   Object.assign(form, {
     name: row.name,
     margin: row.margin,
-    maxDemand: row.maxDemand,
+    annualDemand: row.annualDemand,
     orders,
     inclusion: { ...row.inclusion },
   });
@@ -129,7 +134,7 @@ const save = async () => {
     const body = {
       name: form.name.trim(),
       margin: form.margin,
-      maxDemand: form.maxDemand,
+      annualDemand: form.annualDemand,
       orders: form.orders,
       inclusion: form.inclusion,
     };
@@ -198,7 +203,8 @@ onMounted(load);
             <span class="name">{{ record.name }}</span>
           </template>
           <template v-else-if="column.key === 'margin'">{{ money(record.margin) }}</template>
-          <template v-else-if="column.key === 'maxDemand'">{{ formatNumber(record.maxDemand, 1) }}</template>
+          <template v-else-if="column.key === 'annualDemand'">{{ formatNumber(record.annualDemand) }}</template>
+          <template v-else-if="column.key === 'monthly'">{{ formatNumber(record.annualDemand / 12, 2) }}</template>
           <template v-else-if="column.key === 'inclusion'">{{ Object.keys(record.inclusion).length }}</template>
           <template v-else-if="column.key === 'actions'">
             <a-space v-if="isAdmin">
@@ -229,9 +235,12 @@ onMounted(load);
           <a-form-item label="Маржа за единицу, ₽">
             <a-input-number v-model:value="form.margin" :min="0" :step="5000" style="width: 100%" />
           </a-form-item>
-          <a-form-item label="Макс. спрос, шт/мес">
-            <a-input-number v-model:value="form.maxDemand" :min="0" :step="1" style="width: 100%" />
+          <a-form-item label="Годовой спрос, шт/год">
+            <a-input-number v-model:value="form.annualDemand" :min="0" :step="12" style="width: 100%" />
           </a-form-item>
+        </div>
+        <div class="monthly-note">
+          Средний спрос в месяц: <b>{{ formatNumber(monthlyDemand, 2) }}</b> шт. (годовой ÷ 12)
         </div>
 
         <a-form-item label="Заказы у подрядчиков, шт на изделие">
@@ -318,6 +327,11 @@ onMounted(load);
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 16px;
+}
+.monthly-note {
+  margin: -8px 0 16px;
+  font-size: 12px;
+  color: var(--nocco-text-secondary, #4b5563);
 }
 .matrix {
   display: grid;

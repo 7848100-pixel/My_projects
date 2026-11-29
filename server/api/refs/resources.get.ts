@@ -24,6 +24,7 @@ export default defineEventHandler(async () => {
         area: r.area,
         capacity: r.capacity,
         setupTime: r.setupTime,
+        loadLimit: r.loadLimit,
         note: r.note,
       })),
     contractors: resourceRows

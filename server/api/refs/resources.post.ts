@@ -19,6 +19,7 @@ export default defineEventHandler(async (event) => {
       area,
       capacity: toNonNegative(body.capacity),
       setupTime: kind === 'contractor' ? 0 : toNonNegative(body.setupTime),
+      loadLimit: kind === 'contractor' ? 100 : Math.min(100, toNonNegative(body.loadLimit, 100)),
       unit: kind === 'contractor' ? 'pcs' : 'min',
       note: String(body.note ?? '').trim(),
       sortOrder,
